@@ -72,10 +72,10 @@ textarea{min-height:140px}
 .seat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:clamp(3px,.8vw,6px);display:flex;flex-direction:column;gap:5px;min-width:0}
 .seat.abs{opacity:.45}.seat.abs .nm{text-decoration:line-through}
 .seat .nm{min-height:calc(36px*var(--k,1));padding:4px 2px;text-align:center;font-size:calc(clamp(11px,1.6vw,15px)*var(--k,1));line-height:1.15;overflow:hidden;text-overflow:ellipsis;word-break:break-word;hyphens:auto}
-.seat .mel{width:100%;min-width:0;min-height:calc(42px*var(--k,1));font-size:calc(20px*var(--k,1))}
+.seat .mel{width:100%;min-width:0;min-height:calc(50px*var(--k,1));font-size:calc(22px*var(--k,1))}
 .seat .mel small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:calc(10px*var(--k,1))}
 .seat .rate{gap:2px}
-.seat .rate button{flex:1;width:auto;min-width:0;min-height:calc(40px*var(--k,1));font-size:calc(15px*var(--k,1));padding:0;border-radius:8px}
+.seat .rate button{flex:1;width:auto;min-width:0;min-height:calc(36px*var(--k,1));font-size:calc(15px*var(--k,1));padding:0;border-radius:8px}
 .seat .given{text-align:center;font-size:12px;padding:0;min-height:15px}
 .void{min-height:10px}
 .cellbtn{min-height:54px;border:1px dashed var(--line);border-radius:10px;background:var(--card);font-size:13px;font-weight:600;padding:4px;overflow:hidden;cursor:pointer}
@@ -87,6 +87,13 @@ textarea{min-height:140px}
 .cellbtn.over{outline:3px solid var(--l);border-style:solid}
 .cellbtn:not(.empty),.chip{touch-action:none;user-select:none;-webkit-user-select:none}
 .legend{font-size:13px;color:var(--mute);text-align:center;margin:2px 0 8px}
+.open{color:var(--bad);font-weight:800}
+@keyframes fxq{0%{box-shadow:0 0 0 5px color-mix(in srgb,var(--q) 70%,transparent)}100%{box-shadow:0 0 0 0 transparent}}
+@keyframes fxl{0%{box-shadow:0 0 0 5px color-mix(in srgb,var(--l) 75%,transparent)}100%{box-shadow:0 0 0 0 transparent}}
+.seat.fx-q{animation:fxq .6s ease-out}.seat.fx-l{animation:fxl .6s ease-out}
+.seat.idle{border:2px solid color-mix(in srgb,var(--warn) 38%,transparent)}
+.toast{display:flex;align-items:center;gap:6px}.toast[hidden]{display:none}
+.toastbtn{margin-left:8px;border:1px solid currentColor;background:transparent;color:inherit;border-radius:8px;padding:6px 12px;font-weight:700;cursor:pointer}
 </style>
 </head>
 <body>
@@ -152,6 +159,13 @@ function toast(msg) {
   t.textContent = msg; t.hidden = false;
   clearTimeout(toast.t); toast.t = setTimeout(() => t.hidden = true, 1800);
 }
+function undoToast(msg) {
+  const t = document.getElementById("toast"); t.textContent = "";
+  const sp = document.createElement("span"); sp.textContent = msg;
+  const b = document.createElement("button"); b.className = "toastbtn"; b.textContent = "Rückgängig";
+  t.append(sp, b); t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { t.hidden = true; }, 4000);
+}
+document.getElementById("toast").addEventListener("click", ev => { if (ev.target.closest(".toastbtn")) { doUndo(); document.getElementById("toast").hidden = true; } });
 function buzz() { try { navigator.vibrate && navigator.vibrate(12); } catch (e) {} }
 
 /* ---------- Auswertung ---------- */
@@ -224,11 +238,11 @@ function tabBtn(id, label) { return '<button data-act="tab" data-v="' + id + '" 
 function rowHTML(s, l) {
   const r = recOf(l, s.id);
   const btns = [1, 2, 3].map(v => '<button data-act="rate" data-v="' + v + '" class="g' + good(v) + '" aria-label="Qualität ' + v + ': ' + esc(s.name) + '">' + v + "</button>").join("");
-  return '<div class="seat' + (r.abs ? " abs" : "") + '" data-sid="' + s.id + '">' +
+  return '<div class="seat' + (r.abs ? " abs" : "") + (!r.abs && r.q === 0 ? " idle" : "") + '" data-sid="' + s.id + '">' +
     '<button class="nm" data-act="abs" title="Antippen: fehlt / anwesend">' + esc(s.name) + "</button>" +
     '<button class="mel" data-act="q" aria-label="Meldung: ' + esc(s.name) + '">' + r.q + "<small>Meldung</small></button>" +
     '<div class="rate">' + btns + "</div>" +
-    '<div class="given">' + (r.q ? (r.rt.length ? r.rt.join("·") : "–") + " (" + r.rt.length + "/" + r.q + ")" : "") + "</div></div>";
+    '<div class="given">' + (r.q ? (r.rt.length ? r.rt.join("·") : "–") + " (" + (r.rt.length < r.q ? '<b class="open">' + r.rt.length + "</b>" : r.rt.length) + "/" + r.q + ")" : "") + "</div></div>";
 }
 function lessonTotals(c, l) {
   let q = 0, n = 0, sum = 0;
@@ -439,11 +453,11 @@ function renderModal() {
 function ask(msg, yes) { ui.modal = { msg, yes }; renderModal(); }
 
 /* ---------- Aktionen ---------- */
-function refreshRow(sid) {
+function refreshRow(sid, fx) {
   const c = cls(), l = les(); if (!c || !l) return;
   const el = document.querySelector('.seat[data-sid="' + sid + '"]');
   const s = c.students.find(x => x.id === sid);
-  if (el && s) el.outerHTML = rowHTML(s, l);
+  if (el && s) { el.outerHTML = rowHTML(s, l); if (fx) { const n = document.querySelector('.seat[data-sid="' + sid + '"]'); if (n) n.classList.add("fx-" + fx); } }
   const st = document.getElementById("stat"); if (st) st.textContent = statLine(c, l);
   const sm = document.getElementById("sum"); if (sm) sm.innerHTML = summaryHTML(c, l);
   const u = document.querySelector('[data-act="undo"]'); if (u) u.disabled = !undoStack.length;
@@ -464,7 +478,9 @@ function tap(sid, kind, v) {
     r.rt.push(+v);
   }
   undoStack.push({ lid: l.id, sid, before }); if (undoStack.length > 60) undoStack.shift();
-  buzz(); save(); refreshRow(sid);
+  buzz(); save(); refreshRow(sid, kind === "q" ? "q" : "l");
+  const st = cls().students.find(x => x.id === sid), nr = recOf(l, sid);
+  undoToast((st ? st.name : "") + ": " + (ui.corr ? "−1" : kind === "q" ? "Meldung " + nr.q : "Bewertung " + v));
 }
 function doUndo() {
   const u = undoStack.pop(); if (!u) return;
