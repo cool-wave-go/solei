@@ -68,14 +68,14 @@ textarea{min-height:140px}
 .warnbox{background:color-mix(in srgb,var(--warn) 18%,transparent);border:1px solid var(--warn);border-radius:var(--r);padding:10px;margin:10px 0;font-size:14px}
 .tag{display:inline-block;background:var(--empty);border-radius:8px;padding:2px 8px;margin:2px;font-size:14px}
 .board{margin:8px auto 10px;max-width:260px;text-align:center;padding:6px;border-radius:8px;background:var(--empty);color:var(--mute);font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
-.plan{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:clamp(4px,1vw,8px);padding-bottom:6px}
+.plan{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,calc(150px*var(--k,1))));justify-content:center;gap:clamp(4px,1vw,8px);padding-bottom:6px}
 .seat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:clamp(3px,.8vw,6px);display:flex;flex-direction:column;gap:5px;min-width:0}
 .seat.abs{opacity:.45}.seat.abs .nm{text-decoration:line-through}
-.seat .nm{min-height:calc(36px*var(--k,1));padding:4px 2px;text-align:center;font-size:calc(clamp(11px,1.6vw,15px)*var(--k,1));line-height:1.15;overflow:hidden;text-overflow:ellipsis;word-break:break-word;hyphens:auto}
-.seat .mel{width:100%;min-width:0;min-height:calc(50px*var(--k,1));font-size:calc(22px*var(--k,1))}
-.seat .mel small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:calc(10px*var(--k,1))}
+.seat .nm{min-height:max(24px,calc(36px*var(--k,1)));padding:4px 2px;text-align:center;font-size:max(11px,calc(clamp(11px,1.6vw,15px)*var(--k,1)));line-height:1.15;overflow:hidden;text-overflow:ellipsis;word-break:break-word;hyphens:auto}
+.seat .mel{width:100%;min-width:0;min-height:max(34px,calc(50px*var(--k,1)));font-size:max(15px,calc(22px*var(--k,1)))}
+.seat .mel small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:max(8px,calc(10px*var(--k,1)))}
 .seat .rate{gap:2px}
-.seat .rate button{flex:1;width:auto;min-width:0;min-height:calc(36px*var(--k,1));font-size:calc(15px*var(--k,1));padding:0;border-radius:8px}
+.seat .rate button{flex:1;width:auto;min-width:0;min-height:max(28px,calc(36px*var(--k,1)));font-size:max(12px,calc(15px*var(--k,1)));padding:0;border-radius:8px}
 .seat .given{text-align:center;font-size:12px;padding:0;min-height:15px}
 .void{min-height:10px}
 .cellbtn{min-height:54px;border:1px dashed var(--line);border-radius:10px;background:var(--card);font-size:13px;font-weight:600;padding:4px;overflow:hidden;cursor:pointer}
@@ -112,7 +112,7 @@ const fmtNum = (n, d = 0) => n.toFixed(d).replace(".", ",");
 
 let storageOk = true;
 const KMK_DEF = [95, 90, 85, 80, 75, 70, 65, 60, 55, 50, 45, 40, 33, 27, 20];
-function def() { return { v: 2, cur: null, classes: [], set: { ziel: 2, wq: 40, inv: false, sw: 130, k: 1, th: [92, 81, 67, 50, 30], kmk: KMK_DEF.slice(), fhr: KMK_DEF.slice() } }; }
+function def() { return { v: 2, kv: 1, cur: null, classes: [], set: { ziel: 2, wq: 40, inv: false, sw: 130, k: 0.67, th: [92, 81, 67, 50, 30], kmk: KMK_DEF.slice(), fhr: KMK_DEF.slice() } }; }
 function migrate(o) {
   o.set = Object.assign(def().set, o.set || {});
   const old = !o.v || o.v < 2;
@@ -123,6 +123,7 @@ function migrate(o) {
     if (old) r.rt = r.rt.map(v => v <= 2 ? 1 : v === 3 ? 2 : 3);
   }
   o.v = 2;
+  if (!o.kv) { o.set.k = Math.round((o.set.k || 1) * 0.67 * 100) / 100; o.kv = 1; }
   return o;
 }
 function load() {
@@ -623,7 +624,7 @@ app.addEventListener("click", ev => {
   else if (act === "resetTab") { const k = b.dataset.k; if (k === "ihk") S.set.th = [92, 81, 67, 50, 30]; else S.set[k] = KMK_DEF.slice(); ui.det[k] = true; save(); render(); toast("Standard wiederhergestellt"); }
   else if (act === "ziel") { const l = les(); if (l) { l.ziel = Math.max(1, Math.min(30, lz(l) + parseInt(b.dataset.d))); save(); render(); } }
   else if (act === "edit") { ui.edit = !ui.edit; ui.sel = null; ui.selPool = null; render(); }
-  else if (act === "zoom") { S.set.k = Math.max(0.7, Math.min(1.6, Math.round(((S.set.k || 1) + parseFloat(b.dataset.d)) * 10) / 10)); save(); render(); }
+  else if (act === "zoom") { S.set.k = Math.max(0.4, Math.min(1.6, Math.round(((S.set.k || 1) + parseFloat(b.dataset.d)) * 100) / 100)); save(); render(); }
   else if (act === "plan") {
     const c = cls(); if (!c) return; const d = b.dataset.d;
     let cols = c.cols, rows = c.rows;
