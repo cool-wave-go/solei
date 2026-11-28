@@ -127,7 +127,8 @@ let S = load();
 let ui = { tab: "tap", corr: false, summary: false, modal: null, edit: false, sel: null, selPool: null, det: {} };
 let undoStack = [];
 let saveT;
-function save() {
+function save(touch = true) {
+  if (touch) S.modified = new Date().toISOString();
   clearTimeout(saveT);
   saveT = setTimeout(() => {
     try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { storageOk = false; }
@@ -240,7 +241,7 @@ function syncSeats(c) {
     c.rows = Math.max(1, Math.ceil(c.students.length / c.cols));
     c.seats = new Array(c.cols * c.rows).fill(null);
     c.students.forEach((s, i) => c.seats[i] = s.id);
-    save(); return;
+    save(false); return;
   }
   const ids = new Set(c.students.map(s => s.id));
   c.seats = c.seats.map(x => ids.has(x) ? x : null);
@@ -398,7 +399,7 @@ function viewSetup() {
     detHTML("fhr", "FHR · Notenpunkte ab Prozent", KMK_DEF.map((_, i) => '<div><label>' + (15 - i) + ' P. ab %</label><input type="number" min="0" max="100" data-chg="set-tab" data-k="fhr" data-i="' + i + '" value="' + st.fhr[i] + '"></div>').join("")) +
     "</div>";
   h += '<div class="card"><h2>Backup</h2><div class="muted">Die Daten liegen nur in diesem Browser, nicht auf einem Server. Sichere sie regelmäßig als Datei und bewahre sie an einem sicheren Ort auf (z. B. Schul-Cloud oder E-Mail an dich selbst). ' +
-    (S.lastBackup ? "Letztes Backup: " + fmtDate(S.lastBackup) + "." : "Bisher kein Backup gespeichert.") + '</div>' +
+    (S.lastBackup ? "Letztes Backup: " + fmtDate(S.lastBackup) + "." : "Bisher kein Backup gespeichert.") + (S.modified ? " Daten zuletzt geändert: " + fmtTs(S.modified) + "." : "") + '</div>' +
     '<div class="bar" style="margin:8px 0"><button class="btn pri" data-act="dlBackup">Backup-Datei speichern</button><button class="btn" data-act="copyBackup">Backup kopieren (Text)</button></div>' +
     '<label>Backup-Datei laden (ersetzt alle Daten)</label><input type="file" data-chg="bkfile" accept=".json,application/json,text/plain" style="width:100%">' +
     '<details style="margin-top:10px"><summary style="cursor:pointer;font-weight:600">Backup als Text</summary>' +
@@ -414,7 +415,7 @@ function renderModal() {
   if (!ui.modal) return;
   const d = document.createElement("div");
   d.className = "ov";
-  d.innerHTML = '<div class="modal"><p style="margin-top:0"></p><div class="bar" style="justify-content:flex-end"><button class="btn" data-act="mNo">Abbrechen</button><button class="btn pri" data-act="mYes">OK</button></div></div>';
+  d.innerHTML = '<div class="modal"><p style="margin-top:0;white-space:pre-line"></p><div class="bar" style="justify-content:flex-end"><button class="btn" data-act="mNo">Abbrechen</button><button class="btn pri" data-act="mYes">OK</button></div></div>';
   d.querySelector("p").textContent = ui.modal.msg;
   document.body.appendChild(d);
 }
@@ -488,7 +489,7 @@ function backupBanner() {
   return '<div class="warnbox"><div>' + (a === null ? "Du hast noch kein Backup gespeichert." : "Dein letztes Backup ist " + a + " Tage alt.") + ' Die Daten liegen nur in diesem Browser.</div><div class="bar" style="margin-top:8px"><button class="btn pri" data-act="dlBackup">Backup-Datei speichern</button></div></div>';
 }
 function downloadBackup() {
-  S.lastBackup = todayISO(); save();
+  S.lastBackup = todayISO(); save(false);
   try {
     const blob = new Blob([JSON.stringify(S)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
@@ -500,16 +501,21 @@ function downloadBackup() {
   } catch (e) { toast("Datei-Download hier nicht möglich – bitte „Backup kopieren“ nutzen."); }
   setTimeout(render, 300);
 }
+const fmtTs = iso => { try { return new Date(iso).toLocaleString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }) + " Uhr"; } catch (e) { return "unbekannt"; } };
 function askRestore(o) {
   if (!o || !Array.isArray(o.classes)) { toast("Das sieht nicht nach einem Backup aus"); return; }
   const nl = o.classes.reduce((n, c) => n + (c.lessons || []).length, 0);
-  ask("Alle aktuellen Daten durch das Backup ersetzen? Es enthält " + o.classes.length + " Klasse(n) und " + nl + " Stunde(n).", () => {
-    S = migrate(o); undoStack = []; save(); render(); toast("Backup wiederhergestellt");
+  let msg = "Backup: " + o.classes.length + " Klasse(n), " + nl + " Stunde(n)\nZuletzt geändert: " + (o.modified ? fmtTs(o.modified) : "unbekannt (älteres Backup)") + "\n\n" +
+    "Aktuell auf diesem Gerät: " + (hasData() ? "zuletzt geändert " + (S.modified ? fmtTs(S.modified) : "unbekannt") : "keine Daten") + "\n\n";
+  if (hasData() && (!o.modified || (S.modified && o.modified < S.modified))) msg += "ACHTUNG: Das Backup ist älter als die Daten auf diesem Gerät (oder sein Alter ist unbekannt). Beim Laden gehen neuere Eingaben verloren.\n\n";
+  msg += "Alle aktuellen Daten durch das Backup ersetzen?";
+  ask(msg, () => {
+    S = migrate(o); undoStack = []; save(false); render(); toast("Backup wiederhergestellt");
   });
 }
 async function copyFrom(id, okMsg) {
   const ta = document.getElementById(id); if (!ta) return;
-  try { await navigator.clipboard.writeText(ta.value); toast(okMsg); if (id === "bk") { S.lastBackup = todayISO(); save(); } }
+  try { await navigator.clipboard.writeText(ta.value); toast(okMsg); if (id === "bk") { S.lastBackup = todayISO(); save(false); } }
   catch (e) { ta.removeAttribute("readonly"); ta.focus(); ta.select(); toast("Text markiert – jetzt kopieren (Strg/Cmd+C)"); }
 }
 
