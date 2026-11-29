@@ -68,15 +68,16 @@ textarea{min-height:140px}
 .warnbox{background:color-mix(in srgb,var(--warn) 18%,transparent);border:1px solid var(--warn);border-radius:var(--r);padding:10px;margin:10px 0;font-size:14px}
 .tag{display:inline-block;background:var(--empty);border-radius:8px;padding:2px 8px;margin:2px;font-size:14px}
 .board{margin:8px auto 10px;max-width:260px;text-align:center;padding:6px;border-radius:8px;background:var(--empty);color:var(--mute);font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
-.plan{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,calc(150px*var(--k,1))));justify-content:center;gap:clamp(4px,1vw,8px);padding-bottom:6px}
-.seat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:clamp(3px,.8vw,6px);display:flex;flex-direction:column;gap:5px;min-width:0}
+.plan{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,calc(210px*var(--k,1))));justify-content:center;gap:clamp(4px,1vw,8px);padding-bottom:6px}
+.seat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:clamp(3px,.6vw,5px);display:flex;flex-direction:column;gap:3px;min-width:0}
 .seat.abs{opacity:.45}.seat.abs .nm{text-decoration:line-through}
-.seat .nm{min-height:max(24px,calc(36px*var(--k,1)));padding:4px 2px;text-align:center;font-size:max(11px,calc(clamp(11px,1.6vw,15px)*var(--k,1)));line-height:1.15;overflow:hidden;text-overflow:ellipsis;word-break:break-word;hyphens:auto}
-.seat .mel{width:100%;min-width:0;min-height:max(34px,calc(50px*var(--k,1)));font-size:max(15px,calc(22px*var(--k,1)))}
-.seat .mel small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:max(8px,calc(10px*var(--k,1)))}
-.seat .rate{gap:2px}
-.seat .rate button{flex:1;width:auto;min-width:0;min-height:max(28px,calc(36px*var(--k,1)));font-size:max(12px,calc(15px*var(--k,1)));padding:0;border-radius:8px}
-.seat .given{text-align:center;font-size:12px;padding:0;min-height:15px}
+.seat .nm{display:block;width:100%;min-height:0;padding:1px 2px;text-align:center;font-size:max(11px,calc(16px*var(--k,1)));line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ctl{display:flex;gap:4px;align-items:stretch}
+.seat .mel{flex:0 0 36%;width:auto;min-width:0;min-height:max(30px,calc(46px*var(--k,1)));font-size:max(15px,calc(22px*var(--k,1)));padding:0 2px}
+.seat .mel small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;letter-spacing:0;font-size:max(7px,calc(9px*var(--k,1)))}
+.seat .rate{flex:1;min-width:0;gap:2px}
+.seat .rate button{flex:1;width:auto;min-width:0;min-height:0;font-size:max(12px,calc(16px*var(--k,1)));padding:0;border-radius:7px}
+.seat .given{text-align:center;font-size:max(10px,calc(12px*var(--k,1)));padding:0;min-height:14px;line-height:1.2}
 .void{min-height:10px}
 .cellbtn{min-height:54px;border:1px dashed var(--line);border-radius:10px;background:var(--card);font-size:13px;font-weight:600;padding:4px;overflow:hidden;cursor:pointer}
 .cellbtn.empty{opacity:.55;font-weight:400}
@@ -241,8 +242,8 @@ function rowHTML(s, l) {
   const btns = [1, 2, 3].map(v => '<button data-act="rate" data-v="' + v + '" class="g' + good(v) + '" aria-label="Qualität ' + v + ': ' + esc(s.name) + '">' + v + "</button>").join("");
   return '<div class="seat' + (r.abs ? " abs" : "") + (!r.abs && r.q === 0 ? " idle" : "") + '" data-sid="' + s.id + '">' +
     '<button class="nm" data-act="abs" title="Antippen: fehlt / anwesend">' + esc(s.name) + "</button>" +
-    '<button class="mel" data-act="q" aria-label="Meldung: ' + esc(s.name) + '">' + r.q + "<small>Meldung</small></button>" +
-    '<div class="rate">' + btns + "</div>" +
+    '<div class="ctl"><button class="mel" data-act="q" aria-label="Meldung: ' + esc(s.name) + '">' + r.q + "<small>Meldung</small></button>" +
+    '<div class="rate">' + btns + "</div></div>" +
     '<div class="given">' + (r.q ? (r.rt.length ? r.rt.join("·") : "–") + " (" + (r.rt.length < r.q ? '<b class="open">' + r.rt.length + "</b>" : r.rt.length) + "/" + r.q + ")" : "") + "</div></div>";
 }
 function lessonTotals(c, l) {
