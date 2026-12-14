@@ -112,6 +112,7 @@ textarea{min-height:140px}
 <script>
 "use strict";
 const KEY = "solei-v1";
+const APP_VERSION = "2026-12-14.2";
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const uid = () => Math.random().toString(36).slice(2, 10);
 const todayISO = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0"); };
@@ -147,6 +148,31 @@ let S = load();
 let ui = { tab: "tap", corr: false, summary: false, modal: null, edit: false, sel: null, selPool: null, det: {} };
 let undoStack = [];
 let saveT;
+function saveNow() { clearTimeout(saveT); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { storageOk = false; } }
+const pageUrl = () => location.origin + location.pathname;
+async function remoteVersion() {
+  if (!/^https?:$/.test(location.protocol)) throw new Error("local");
+  const res = await fetch(pageUrl() + "?check=" + Date.now(), { cache: "no-store" });
+  if (!res.ok) throw new Error("http " + res.status);
+  const m = (await res.text()).match(/const APP_VERSION = "([^"]+)"/);
+  if (!m) throw new Error("noversion");
+  return m[1];
+}
+function loadNewest() { saveNow(); location.replace(pageUrl() + "?v=" + Date.now()); }
+async function checkUpdate(manual) {
+  if (manual) toast("Suche nach neuer Version …");
+  try {
+    const v = await remoteVersion();
+    ui.newVersion = v !== APP_VERSION ? v : null;
+    if (manual) {
+      if (ui.newVersion) ask("Neue Version gefunden (" + v + ", du hast " + APP_VERSION + "). Jetzt laden? Deine Daten bleiben erhalten.", loadNewest);
+      else toast("Du hast die aktuelle Version (" + APP_VERSION + ")");
+    }
+    render();
+  } catch (e) {
+    if (manual) ask("Die Version konnte nicht geprüft werden (z. B. offline oder lokale Datei). Seite trotzdem neu laden?", loadNewest);
+  }
+}
 function save(touch = true) {
   if (touch) S.modified = new Date().toISOString();
   clearTimeout(saveT);
@@ -256,6 +282,7 @@ function render() {
   let html = '<div class="tabs">' +
     tabBtn("tap", "Stunde") + tabBtn("eval", "Auswertung") + tabBtn("setup", "Klasse") + "</div>";
   if (!storageOk) html += '<div class="warnbox">Speichern im Browser ist hier nicht möglich. Bitte am Ende unter „Klasse → Backup“ die Daten kopieren und sichern.</div>';
+  if (ui.newVersion) html += '<div class="warnbox"><div>Neue Version der App verfügbar (' + esc(ui.newVersion) + '). Deine Daten bleiben beim Aktualisieren erhalten.</div><div class="bar" style="margin-top:8px"><button class="btn pri" data-act="loadNew">Jetzt aktualisieren</button></div></div>';
   if (ui.tab === "tap") html += backupBanner();
   html += ui.tab === "tap" ? viewTap() : ui.tab === "eval" ? viewEval() : viewSetup();
   app.className = ui.tab === "tap" ? "wide" : "";
@@ -474,6 +501,7 @@ function viewSetup() {
     detHTML("kmk", "AHR · KMK: Notenpunkte ab Prozent", KMK_DEF.map((_, i) => '<div><label>' + (15 - i) + ' P. ab %</label><input type="number" min="0" max="100" data-chg="set-tab" data-k="kmk" data-i="' + i + '" value="' + st.kmk[i] + '"></div>').join("")) +
     detHTML("fhr", "FHR · Notenpunkte ab Prozent", KMK_DEF.map((_, i) => '<div><label>' + (15 - i) + ' P. ab %</label><input type="number" min="0" max="100" data-chg="set-tab" data-k="fhr" data-i="' + i + '" value="' + st.fhr[i] + '"></div>').join("")) +
     "</div>";
+  h += '<div class="card"><h2>App-Version</h2><div class="muted">Installiert: ' + APP_VERSION + '. Der Knopf holt die neueste Version von der Webseite (z. B. GitHub Pages). Deine Daten bleiben erhalten.</div><div class="bar" style="margin-top:8px"><button class="btn pri" data-act="checkUpd">Nach Update suchen</button></div></div>';
   h += '<div class="card"><h2>Backup</h2><div class="muted">Die Daten liegen nur in diesem Browser, nicht auf einem Server. Sichere sie regelmäßig als Datei und bewahre sie an einem sicheren Ort auf (z. B. Schul-Cloud oder E-Mail an dich selbst). ' +
     (S.lastBackup ? "Letztes Backup: " + fmtDate(S.lastBackup) + "." : "Bisher kein Backup gespeichert.") + (S.modified ? " Daten zuletzt geändert: " + fmtTs(S.modified) + "." : "") + '</div>' +
     '<div class="bar" style="margin:8px 0"><button class="btn pri" data-act="dlBackup">Backup-Datei speichern</button><button class="btn" data-act="copyBackup">Backup kopieren (Text)</button></div>' +
@@ -722,6 +750,8 @@ app.addEventListener("click", ev => {
     askRestore(o);
   }
   else if (act === "dlBackup") downloadBackup();
+  else if (act === "checkUpd") checkUpdate(true);
+  else if (act === "loadNew") loadNewest();
   else if (act === "mYes") { const y = ui.modal && ui.modal.yes; ui.modal = null; renderModal(); if (y) y(); }
   else if (act === "mNo") { ui.modal = null; renderModal(); }
 });
@@ -766,7 +796,10 @@ app.addEventListener("change", ev => {
 });
 
 if (!S.classes.length) ui.tab = "setup"; else if (!S.cur || !cls()) S.cur = S.classes[0].id;
+try { if (/[?&](v|check)=/.test(location.search)) history.replaceState(null, "", location.pathname + location.hash); } catch (e) {}
 render();
+setTimeout(() => checkUpdate(false), 1500);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkUpdate(false); });
 </script>
 </body>
 </html>
