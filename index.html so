@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SoLei – Mitarbeit erfassen</title>
+<style>
+:root{
+  --bg:#f5f6f8; --card:#fff; --ink:#1c2230; --mute:#6b7385; --line:#e1e4ea;
+  --q:#2f6fed; --l:#1f9d63; --warn:#d9822b; --bad:#d64545; --empty:#e9ecf2;
+  --r:12px;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#14171d; --card:#1d222b; --ink:#e8ebf2; --mute:#98a1b3; --line:#2c3340; --q:#5b92ff; --l:#3fc183; --empty:#2a303c;}
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button,select,input,textarea{font:inherit;color:inherit}
+#app{max-width:760px;margin:0 auto;padding:10px 10px 80px}
+#app.wide{max-width:1500px}
+.tabs{display:flex;gap:6px;position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0}
+.tabs button{flex:1;padding:10px 6px;border:1px solid var(--line);background:var(--card);border-radius:var(--r);font-weight:600}
+.tabs button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px;margin:10px 0}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.bar select,.bar input[type=date]{padding:9px;border:1px solid var(--line);border-radius:10px;background:var(--card);min-width:0}
+.btn{padding:10px 14px;border:1px solid var(--line);background:var(--card);border-radius:10px;font-weight:600;cursor:pointer}
+.btn.pri{background:var(--q);border-color:var(--q);color:#fff}
+.btn.on{background:var(--warn);border-color:var(--warn);color:#fff}
+.btn.bad{color:var(--bad)}
+.btn:disabled{opacity:.4}
+.stat{color:var(--mute);font-size:14px;margin:4px 2px}
+.head,.row{display:grid;grid-template-columns:minmax(64px,1fr) auto auto;gap:8px;align-items:center}
+.head{padding:4px 2px;font-size:12px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}
+.head span:nth-child(2),.head span:nth-child(3){text-align:center}
+.row{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:6px;margin-bottom:6px}
+.row.abs{opacity:.45}
+.nm{background:none;border:0;text-align:left;padding:8px 4px;font-weight:600;overflow:hidden;text-overflow:ellipsis;min-height:48px;cursor:pointer}
+.row.abs .nm{text-decoration:line-through}
+.mel{min-width:64px;min-height:48px;border-radius:10px;border:0;background:var(--q);color:#fff;font-weight:700;font-size:21px;line-height:1.05;cursor:pointer;touch-action:manipulation}
+.mel small{display:block;font-size:10px;font-weight:600;opacity:.85;text-transform:uppercase;letter-spacing:.03em}
+.rate{display:flex;gap:3px}
+.rate button{width:clamp(30px,8.4vw,40px);min-height:48px;border-radius:10px;border:1px solid var(--line);font-weight:700;font-size:17px;cursor:pointer;touch-action:manipulation}
+.g1{background:color-mix(in srgb,var(--bad) 35%,transparent)}.g2{background:color-mix(in srgb,var(--warn) 38%,transparent)}
+.g3{background:color-mix(in srgb,var(--l) 55%,transparent)}.g4{background:color-mix(in srgb,var(--l) 28%,transparent)}.g5{background:color-mix(in srgb,var(--l) 60%,transparent)}
+.mel:active,.rate button:active{transform:scale(.95)}
+.given{grid-column:1/-1;font-size:13px;color:var(--mute);padding:0 4px 2px}
+.corr .mel,.corr .rate button{outline:2px dashed var(--warn)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:center;white-space:nowrap}
+th{font-size:12px;color:var(--mute);text-transform:uppercase;letter-spacing:.03em}
+td:first-child,th:first-child{text-align:left;position:sticky;left:0;background:var(--card)}
+.wrap{overflow-x:auto}
+.note{display:inline-block;min-width:30px;padding:3px 8px;border-radius:8px;font-weight:700;background:var(--empty)}
+.n1,.n2{background:color-mix(in srgb,var(--l) 28%,transparent)} .n3{background:color-mix(in srgb,var(--q) 22%,transparent)}
+.n4{background:color-mix(in srgb,var(--warn) 30%,transparent)} .n5,.n6{background:color-mix(in srgb,var(--bad) 30%,transparent)}
+.bar2{height:8px;border-radius:4px;background:var(--empty);overflow:hidden;min-width:60px}
+.bar2 i{display:block;height:100%;background:var(--l)}
+h2{font-size:17px;margin:0 0 8px} h3{font-size:15px;margin:14px 0 6px}
+label{display:block;font-size:14px;color:var(--mute);margin:8px 0 4px}
+textarea,input[type=text],input[type=number]{width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+textarea{min-height:140px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.muted{color:var(--mute);font-size:14px}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;z-index:20;max-width:90%}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:30;padding:20px}
+.modal{background:var(--card);border-radius:var(--r);padding:18px;max-width:380px;width:100%}
+.warnbox{background:color-mix(in srgb,var(--warn) 18%,transparent);border:1px solid var(--warn);border-radius:var(--r);padding:10px;margin:10px 0;font-size:14px}
+.tag{display:inline-block;background:var(--empty);border-radius:8px;padding:2px 8px;margin:2px;font-size:14px}
+.board{margin:8px auto 10px;max-width:260px;text-align:center;padding:6px;border-radius:8px;background:var(--empty);color:var(--mute);font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.plan{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,calc(245px*var(--k,1))));justify-content:center;gap:clamp(4px,1vw,8px);padding-bottom:6px}
+.seat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:clamp(3px,.6vw,5px);display:flex;flex-direction:column;gap:3px;min-width:0}
+.seat.abs{opacity:.45}.seat.abs .nm{text-decoration:line-through}
+.seat .top{display:flex;gap:5px;align-items:stretch}
+.seat .akt{flex:0 0 36%;min-width:0;min-height:max(32px,calc(44px*var(--k,1)));border-radius:8px;border:1px solid color-mix(in srgb,var(--q) 45%,transparent);background:color-mix(in srgb,var(--q) 14%,transparent);color:var(--ink);font-weight:700;font-size:max(14px,calc(19px*var(--k,1)));line-height:1.05;padding:0 2px;cursor:pointer;touch-action:manipulation}
+.seat .akt small{display:block;font-size:max(8px,calc(10px*var(--k,1)));font-weight:600;opacity:.8;text-transform:uppercase;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.seat .akt:active{transform:scale(.95)}
+.seat .nm{display:flex;align-items:center;justify-content:center;flex:1;min-width:0;padding:1px 2px;text-align:center;font-size:max(13px,calc(18px*var(--k,1)));line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seat .nm{display:block;align-self:center}
+.ctl{display:flex;gap:5px;align-items:stretch}
+.seat .mel{flex:0 0 36%;width:auto;min-width:0;min-height:max(40px,calc(56px*var(--k,1)));font-size:max(17px,calc(25px*var(--k,1)));padding:0 2px}
+.seat .mel small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;letter-spacing:0;font-size:max(8px,calc(10px*var(--k,1)))}
+.seat .rate{flex:1;min-width:0;gap:3px}
+.seat .rate button{flex:1;width:auto;min-width:0;min-height:0;font-size:max(15px,calc(19px*var(--k,1)));padding:0;border-radius:8px}
+.seat .given{text-align:center;font-size:max(11px,calc(13px*var(--k,1)));padding:0;min-height:14px;line-height:1.2}
+@keyframes fxa{0%{box-shadow:0 0 0 5px color-mix(in srgb,var(--q) 35%,transparent)}100%{box-shadow:0 0 0 0 transparent}}
+.seat.fx-a{animation:fxa .6s ease-out}
+.corr .akt{outline:2px dashed var(--warn)}
+.void{min-height:10px}
+.cellbtn{min-height:54px;border:1px dashed var(--line);border-radius:10px;background:var(--card);font-size:13px;font-weight:600;padding:4px;overflow:hidden;cursor:pointer}
+.cellbtn.empty{opacity:.55;font-weight:400}
+.cellbtn.sel{outline:3px solid var(--q);border-style:solid}
+.chip{display:inline-block;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 14px;margin:3px;cursor:pointer;font-weight:600}
+.chip.sel{outline:3px solid var(--q)}
+.ghost{position:fixed;transform:translate(-50%,-50%);pointer-events:none;z-index:40;background:var(--q);color:#fff;padding:8px 14px;border-radius:10px;font-weight:700;opacity:.92;box-shadow:0 4px 14px rgba(0,0,0,.3)}
+.cellbtn.over{outline:3px solid var(--l);border-style:solid}
+.cellbtn:not(.empty),.chip{touch-action:none;user-select:none;-webkit-user-select:none}
+.legend{font-size:13px;color:var(--mute);text-align:center;margin:2px 0 8px}
+.open{color:var(--bad);font-weight:800}
+@keyframes fxq{0%{box-shadow:0 0 0 5px color-mix(in srgb,var(--q) 70%,transparent)}100%{box-shadow:0 0 0 0 transparent}}
+@keyframes fxl{0%{box-shadow:0 0 0 5px color-mix(in srgb,var(--l) 75%,transparent)}100%{box-shadow:0 0 0 0 transparent}}
+.seat.fx-q{animation:fxq .6s ease-out}.seat.fx-l{animation:fxl .6s ease-out}
+.seat.idle{border:2px solid color-mix(in srgb,var(--warn) 38%,transparent)}
+.toast{display:flex;align-items:center;gap:6px}.toast[hidden]{display:none}
+.toastbtn{margin-left:8px;border:1px solid currentColor;background:transparent;color:inherit;border-radius:8px;padding:6px 12px;font-weight:700;cursor:pointer}
+.ovr td{background:color-mix(in srgb,var(--q) 9%,transparent)}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="toast" class="toast" hidden></div>
+<script>
+"use strict";
+const KEY = "solei-v1";
+const APP_VERSION = "2026-12-14.2";
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const uid = () => Math.random().toString(36).slice(2, 10);
+const todayISO = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0"); };
+const fmtDate = iso => { const p = String(iso).split("-"); return p.length === 3 ? p[2] + "." + p[1] + "." + p[0] : iso; };
+const fmtDateW = iso => { let wd = ""; try { wd = new Date(iso + "T12:00:00").toLocaleDateString("de-DE", { weekday: "short" }).replace(".", "") + " "; } catch (e) {} return wd + fmtDate(iso); };
+const counts = l => l.date <= todayISO();
+const fmtNum = (n, d = 0) => n.toFixed(d).replace(".", ",");
+
+let storageOk = true;
+const KMK_DEF = [95, 90, 85, 80, 75, 70, 65, 60, 55, 50, 45, 40, 33, 27, 20];
+function def() { return { v: 2, kv: 1, cur: null, classes: [], set: { ziel: 2, wq: 40, akt: true, inv: false, sw: 130, k: 0.67, th: [92, 81, 67, 50, 30], kmk: KMK_DEF.slice(), fhr: KMK_DEF.slice() } }; }
+function migrate(o) {
+  o.set = Object.assign(def().set, o.set || {});
+  const old = !o.v || o.v < 2;
+  for (const c of o.classes) for (const l of c.lessons || []) for (const k of Object.keys(l.rec || {})) {
+    const r = l.rec[k];
+    if (!Array.isArray(r.rt)) r.rt = Array((r.l | 0)).fill(o.set.inv ? 1 : 5);
+    delete r.l;
+    if (old) r.rt = r.rt.map(v => v <= 2 ? 1 : v === 3 ? 2 : 3);
+  }
+  o.v = 2;
+  if (!o.kv) { o.set.k = Math.round((o.set.k || 1) * 0.67 * 100) / 100; o.kv = 1; }
+  return o;
+}
+function load() {
+  try {
+    const r = localStorage.getItem(KEY);
+    if (r) { const o = JSON.parse(r); if (o && Array.isArray(o.classes)) return migrate(o); }
+  } catch (e) { storageOk = false; }
+  return def();
+}
+let S = load();
+let ui = { tab: "tap", corr: false, summary: false, modal: null, edit: false, sel: null, selPool: null, det: {} };
+let undoStack = [];
+let saveT;
+function saveNow() { clearTimeout(saveT); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { storageOk = false; } }
+const pageUrl = () => location.origin + location.pathname;
+async function remoteVersion() {
+  if (!/^https?:$/.test(location.protocol)) throw new Error("local");
+  const res = await fetch(pageUrl() + "?check=" + Date.now(), { cache: "no-store" });
+  if (!res.ok) throw new Error("http " + res.status);
+  const m = (await res.text()).match(/const APP_VERSION = "([^"]+)"/);
+  if (!m) throw new Error("noversion");
+  return m[1];
+}
+function loadNewest() { saveNow(); location.replace(pageUrl() + "?v=" + Date.now()); }
+async function checkUpdate(manual) {
+  if (manual) toast("Suche nach neuer Version …");
+  try {
+    const v = await remoteVersion();
+    ui.newVersion = v !== APP_VERSION ? v : null;
+    if (manual) {
+      if (ui.newVersion) ask("Neue Version gefunden (" + v + ", du hast " + APP_VERSION + "). Jetzt laden? Deine Daten bleiben erhalten.", loadNewest);
+      else toast("Du hast die aktuelle Version (" + APP_VERSION + ")");
+    }
+    render();
+  } catch (e) {
+    if (manual) ask("Die Version konnte nicht geprüft werden (z. B. offline oder lokale Datei). Seite trotzdem neu laden?", loadNewest);
+  }
+}
+function save(touch = true) {
+  if (touch) S.modified = new Date().toISOString();
+  clearTimeout(saveT);
+  saveT = setTimeout(() => {
+    try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { storageOk = false; }
+  }, 120);
+}
+try { if (navigator.storage && navigator.storage.persist) Promise.resolve(navigator.storage.persist()).catch(() => {}); } catch (e) {}
+try { localStorage.setItem(KEY + "-t", "1"); localStorage.removeItem(KEY + "-t"); } catch (e) { storageOk = false; }
+
+const cls = () => S.classes.find(c => c.id === S.cur) || null;
+const les = () => { const c = cls(); return c ? (c.lessons.find(l => l.id === c.cl) || null) : null; };
+const recOf = (l, sid) => l.rec[sid] || { q: 0, a: 0, rt: [], abs: false };
+const ak = r => (r && r.a) || 0;
+const freq = r => r.q + (S.set.akt ? ak(r) : 0);
+const MAXQ = 3;
+const good = v => S.set.inv ? MAXQ + 1 - v : v;
+const SCALE_TXT = "3 = sehr gut · 2 = in Teilen · 1 = basal";
+function ensureRec(l, sid) { return l.rec[sid] || (l.rec[sid] = { q: 0, a: 0, rt: [], abs: false }); }
+
+function toast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg; t.hidden = false;
+  clearTimeout(toast.t); toast.t = setTimeout(() => t.hidden = true, 1800);
+}
+function undoToast(msg) {
+  const t = document.getElementById("toast"); t.textContent = "";
+  const sp = document.createElement("span"); sp.textContent = msg;
+  const b = document.createElement("button"); b.className = "toastbtn"; b.textContent = "Rückgängig";
+  t.append(sp, b); t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { t.hidden = true; }, 4000);
+}
+document.getElementById("toast").addEventListener("click", ev => { if (ev.target.closest(".toastbtn")) { doUndo(); document.getElementById("toast").hidden = true; } });
+function buzz() { try { navigator.vibrate && navigator.vibrate(12); } catch (e) {} }
+
+/* ---------- Auswertung ---------- */
+function noteOf(p) {
+  const t = S.set.th;
+  if (p >= t[0]) return 1; if (p >= t[1]) return 2; if (p >= t[2]) return 3;
+  if (p >= t[3]) return 4; if (p >= t[4]) return 5; return 6;
+}
+const lz = l => l.ziel || S.set.ziel;
+const lq = l => l.zq || MAXQ;
+function lessonScore(l, r) {
+  const w = S.set.wq / 100;
+  const quant = Math.min(1, freq(r) / lz(l));
+  const qual = r.rt.length ? r.rt.reduce((a, v) => a + Math.min(1, good(v) / lq(l)), 0) / r.rt.length : 0;
+  return (w * quant + (1 - w) * qual) * 100;
+}
+const actv = c => c.students.filter(s => !s.left);
+const sysOf = c => (c && c.sys) || "ihk";
+function gradeOf(pct, sys) {
+  if (pct === null) return { pts: null, note: null };
+  if (sys === "ihk") { const pts = Math.round(pct); return { pts, note: noteOf(pts) }; }
+  const t = sys === "fhr" ? S.set.fhr : S.set.kmk;
+  const p = Math.round(pct * 100) / 100;
+  let pts = 0;
+  for (let i = 0; i < t.length; i++) if (p >= t[i]) { pts = 15 - i; break; }
+  const note = pts >= 13 ? 1 : pts >= 10 ? 2 : pts >= 7 ? 3 : pts >= 4 ? 4 : pts >= 1 ? 5 : 6;
+  return { pts, note };
+}
+function ptsText(pct, sys) {
+  const g = gradeOf(pct, sys);
+  return sys === "ihk" ? g.pts + " P. · Note " + g.note : g.pts + " P. · Note " + g.note + " (" + fmtNum(pct) + " %)";
+}
+function ovPct(o) {
+  if (!o) return null;
+  if (o.s === "ihk") {
+    const t = S.set.th, n = o.v;
+    const lo = n <= 5 ? t[n - 1] : 0, hi = n === 1 ? 100 : t[n - 2] - 1;
+    return (lo + hi) / 2;
+  }
+  const t = o.s === "fhr" ? S.set.fhr : S.set.kmk, i = 15 - o.v;
+  const lo = o.v === 0 ? 0 : t[i], hi = i === 0 ? 100 : t[i - 1];
+  return (lo + hi) / 2;
+}
+const ovLabel = o => o.s === "ihk" ? "Note " + o.v : o.v + " P.";
+function evalStudent(c, s) {
+  let att = 0, attC = 0, Q = 0, A = 0, n = 0, nC = 0, sum = 0, quantSum = 0, qualSum = 0, ovSum = 0, nOv = 0;
+  for (const l of c.lessons) {
+    if (!counts(l)) continue;
+    const r = l.rec[s.id];
+    if (r && r.abs) continue;
+    att++;
+    if (r) { Q += r.q; A += ak(r); for (const v of r.rt) { n++; sum += good(v); } }
+    if (r && r.ov) { ovSum += ovPct(r.ov); nOv++; continue; }
+    attC++;
+    if (r) {
+      quantSum += Math.min(1, freq(r) / lz(l));
+      for (const v of r.rt) { nC++; qualSum += Math.min(1, good(v) / lq(l)); }
+    }
+  }
+  const avg = n ? sum / n : null;
+  const qual = nC ? qualSum / nC : 0;
+  const quant = attC ? quantSum / attC : 0;
+  const w = S.set.wq / 100;
+  const pctC = attC ? (w * quant + (1 - w) * qual) * 100 : 0;
+  const pct = att ? (attC * pctC + ovSum) / att : null;
+  const g = gradeOf(pct, sysOf(c));
+  return { att, Q, A, n, avg, qual, quant, pct, pts: g.pts, sug: g.note, nOv };
+}
+
+/* ---------- Render ---------- */
+const app = document.getElementById("app");
+function render() {
+  const c = cls();
+  if (!c && ui.tab !== "setup") ui.tab = "setup";
+  let html = '<div class="tabs">' +
+    tabBtn("tap", "Stunde") + tabBtn("eval", "Auswertung") + tabBtn("setup", "Klasse") + "</div>";
+  if (!storageOk) html += '<div class="warnbox">Speichern im Browser ist hier nicht möglich. Bitte am Ende unter „Klasse → Backup“ die Daten kopieren und sichern.</div>';
+  if (ui.newVersion) html += '<div class="warnbox"><div>Neue Version der App verfügbar (' + esc(ui.newVersion) + '). Deine Daten bleiben beim Aktualisieren erhalten.</div><div class="bar" style="margin-top:8px"><button class="btn pri" data-act="loadNew">Jetzt aktualisieren</button></div></div>';
+  if (ui.tab === "tap") html += backupBanner();
+  html += ui.tab === "tap" ? viewTap() : ui.tab === "eval" ? viewEval() : viewSetup();
+  app.className = ui.tab === "tap" ? "wide" : "";
+  app.innerHTML = html;
+  renderModal();
+}
+function tabBtn(id, label) { return '<button data-act="tab" data-v="' + id + '" class="' + (ui.tab === id ? "on" : "") + '">' + label + "</button>"; }
+
+function rowHTML(s, l) {
+  const r = recOf(l, s.id);
+  const btns = [1, 2, 3].map(v => '<button data-act="rate" data-v="' + v + '" class="g' + good(v) + '" aria-label="Qualität ' + v + ': ' + esc(s.name) + '">' + v + "</button>").join("");
+  return '<div class="seat' + (r.abs ? " abs" : "") + (!r.abs && r.q === 0 && !ak(r) ? " idle" : "") + '" data-sid="' + s.id + '">' +
+    '<div class="top"><button class="akt" data-act="akt" aria-label="Aktivität (gemeldet, nicht dran): ' + esc(s.name) + '">' + ak(r) + "<small>Aktiv</small></button>" +
+    '<button class="nm" data-act="abs" title="Antippen: fehlt / anwesend">' + esc(s.name) + "</button></div>" +
+    '<div class="ctl"><button class="mel" data-act="q" aria-label="Meldung: ' + esc(s.name) + '">' + r.q + "<small>Meldung</small></button>" +
+    '<div class="rate">' + btns + "</div></div>" +
+    '<div class="given">' + (r.q ? (r.rt.length ? r.rt.join("·") : "–") + " (" + (r.rt.length < r.q ? '<b class="open">' + r.rt.length + "</b>" : r.rt.length) + "/" + r.q + ")" : "") + "</div></div>";
+}
+function lessonTotals(c, l) {
+  let q = 0, a = 0, n = 0, sum = 0;
+  for (const s of actv(c)) { const r = recOf(l, s.id); if (!r.abs) { q += r.q; a += ak(r); for (const v of r.rt) { n++; sum += good(v); } } }
+  return { q, a, n, avg: n ? sum / n : null };
+}
+function statLine(c, l) {
+  const t = lessonTotals(c, l);
+  return "Diese Stunde: " + t.a + " Aktivität · " + t.q + " Meldungen · " + t.n + " bewertet" + (t.avg !== null ? " · Ø Qualität " + fmtNum(t.avg, 1) + " von 3" : "");
+}
+function syncSeats(c) {
+  if (!c.cols) c.cols = 6;
+  if (!Array.isArray(c.seats)) {
+    c.rows = Math.max(1, Math.ceil(actv(c).length / c.cols));
+    c.seats = new Array(c.cols * c.rows).fill(null);
+    actv(c).forEach((s, i) => c.seats[i] = s.id);
+    save(false); return;
+  }
+  const ids = new Set(actv(c).map(s => s.id));
+  c.seats = c.seats.map(x => ids.has(x) ? x : null);
+  c.rows = Math.max(1, Math.ceil(c.seats.length / c.cols));
+}
+function placeNew(c) {
+  syncSeats(c);
+  const placed = new Set(c.seats.filter(Boolean));
+  for (const s of actv(c)) {
+    if (placed.has(s.id)) continue;
+    let i = c.seats.indexOf(null);
+    if (i < 0) { for (let k = 0; k < c.cols; k++) c.seats.push(null); c.rows++; i = c.seats.indexOf(null); }
+    c.seats[i] = s.id;
+  }
+}
+function resizePlan(c, cols, rows) {
+  const n = new Array(cols * rows).fill(null); let lost = 0;
+  c.seats.forEach((id, i) => {
+    if (!id) return;
+    const r = Math.floor(i / c.cols), k = i % c.cols;
+    if (r < rows && k < cols) n[r * cols + k] = id; else lost++;
+  });
+  c.cols = cols; c.rows = rows; c.seats = n; return lost;
+}
+function planEdit(c) {
+  const byId = id => c.students.find(s => s.id === id);
+  const pool = actv(c).filter(s => !c.seats.includes(s.id));
+  let h = '<div class="card"><div class="bar"><b style="flex:1">Sitzplan bearbeiten</b><button class="btn pri" data-act="edit">Fertig</button></div>' +
+    '<div class="muted" style="margin:8px 0">Namen mit dem Finger auf einen anderen Platz ziehen: die beiden tauschen (auf einen leeren Platz: umsetzen). Aus der Liste unten ziehen setzt jemanden hinein, auf die Liste ziehen nimmt ihn vom Platz. Antippen und dann antippen geht auch. Leere Plätze bilden Lücken und Gänge.</div>' +
+    '<div class="bar"><span class="muted">Spalten</span><button class="btn" data-act="plan" data-d="c-">−</button><b>' + c.cols + '</b><button class="btn" data-act="plan" data-d="c+">+</button>' +
+    '<span class="muted" style="margin-left:8px">Reihen</span><button class="btn" data-act="plan" data-d="r-">−</button><b>' + c.rows + '</b><button class="btn" data-act="plan" data-d="r+">+</button></div>' +
+    '<div class="bar" style="margin-top:8px"><button class="btn" data-act="unseat"' + (ui.sel === null ? " disabled" : "") + '>Vom Platz nehmen</button><button class="btn" data-act="fill">Alle der Reihe nach setzen</button></div></div>';
+  h += '<div class="plan" style="--cols:' + c.cols + '">' +
+    c.seats.map((id, i) => { const s = id && byId(id); return '<button class="cellbtn' + (s ? "" : " empty") + (ui.sel === i ? " sel" : "") + '" data-act="cell" data-i="' + i + '">' + (s ? esc(s.name) : "·") + "</button>"; }).join("") + '</div><div class="board">Lehrerpult</div>';
+  h += "<h3>Noch ohne Platz</h3><div data-pool=\"1\" style=\"min-height:48px;padding:4px;border:1px dashed var(--line);border-radius:10px\">" + (pool.length ? pool.map(s => '<button class="chip' + (ui.selPool === s.id ? " sel" : "") + '" data-act="pool" data-sid="' + s.id + '">' + esc(s.name) + "</button>").join("") : '<span class="muted">Alle sitzen.</span>') + "</div>";
+  return h;
+}
+function viewTap() {
+  const c = cls(); if (!c) return "";
+  if (!actv(c).length) return '<div class="card">Noch keine Schüler. Trage sie unter „Klasse“ ein.</div>';
+  syncSeats(c);
+  if (ui.edit) return planEdit(c);
+  const l = les();
+  const optsOn = ui.opts || !l;
+  let h = '<div class="card"><div class="bar">' +
+    '<select data-chg="class" aria-label="Klasse">' + S.classes.map(x => '<option value="' + x.id + '"' + (x.id === c.id ? " selected" : "") + ">" + esc(x.name) + "</option>").join("") + "</select>" +
+    (l ? '<select data-chg="lesson" aria-label="Stunde">' + c.lessons.map(x => '<option value="' + x.id + '"' + (x.id === l.id ? " selected" : "") + ">" + fmtDateW(x.date) + (x.date > todayISO() ? " · geplant" : "") + (x.label ? " · " + esc(x.label) : "") + "</option>").join("") + "</select>" : "") +
+    (l ? '<button class="btn" data-act="undo"' + (undoStack.length ? "" : " disabled") + ">↶ Rückgängig</button>" +
+      '<button class="btn' + (ui.corr ? " on" : "") + '" data-act="corr">' + (ui.corr ? "Korrektur AN (Tippen = −1)" : "Korrektur") + "</button>" +
+      '<button class="btn' + (ui.summary ? " pri" : "") + '" data-act="summary">Stunde auswerten</button>' +
+      '<button class="btn' + (optsOn ? " pri" : "") + '" data-act="opts">Optionen ' + (optsOn ? "▴" : "▾") + "</button>" : "") + '</div>';
+  let o = '<div class="bar" style="margin-top:8px"><span class="muted">Neue Stunde am</span><input type="date" data-chg="newDate" id="newDate" value="' + esc(ui.newDate || todayISO()) + '" style="padding:9px;border:1px solid var(--line);border-radius:10px;background:var(--card)">' +
+    '<button class="btn pri" data-act="newLesson">+ Neue Stunde</button></div>';
+  if (l) {
+    o += '<div class="bar" style="margin-top:8px"><input type="text" data-chg="label" value="' + esc(l.label || "") + '" placeholder="Bezeichnung (optional, z. B. 3./4. Std.)" style="flex:1;min-width:150px">' +
+      '<span class="muted">Datum dieser Stunde</span><input type="date" data-chg="date" value="' + esc(l.date) + '"></div>' +
+      (l.date > todayISO() ? '<div class="warnbox" style="margin:8px 0 0">Vorbereitete Stunde: Das Datum liegt in der Zukunft. Die Stunde zählt erst ab ihrem Tag in die Gesamtauswertung. Du kannst das Datum oben jederzeit ändern.</div>' : "") +
+      '<div class="bar" style="margin-top:8px"><b style="font-size:14px">Maßstab dieser Stunde</b>' +
+      '<span class="muted">volle Punkte ab</span><button class="btn" data-act="ziel" data-d="-1">−</button><b>' + lz(l) + '</b><button class="btn" data-act="ziel" data-d="1">+</button><span class="muted">Meldungen</span>' +
+      '<span class="muted">· Qualität ab</span><select data-chg="zq">' + [[3, "3 (sehr gut)"], [2.5, "2,5"], [2, "2 (in Teilen)"], [1.5, "1,5"]].map(o => '<option value="' + o[0] + '"' + (lq(l) === o[0] ? " selected" : "") + ">" + o[1] + "</option>").join("") + "</select></div>";
+  }
+  o += '<div class="bar" style="margin-top:8px"><button class="btn" data-act="edit">Sitzplan ändern</button>' +
+    '<span class="muted">Größe</span><button class="btn" data-act="zoom" data-d="-0.1">−</button><button class="btn" data-act="zoom" data-d="0.1">+</button>' +
+    (l ? '<button class="btn bad" data-act="delLesson">Stunde löschen</button>' : "") + "</div>";
+  h += (optsOn ? o : "") + "</div>";
+  if (!l) return h + '<div class="card">Starte mit „+ Neue Stunde“.</div>';
+  h += '<div class="stat" id="stat">' + statLine(c, l) + "</div>";
+  if (ui.summary) h += '<div id="sum">' + summaryHTML(c, l) + "</div>";
+  const byId = id => c.students.find(s => s.id === id);
+  const unplaced = actv(c).filter(s => !c.seats.includes(s.id));
+  const sty = ' style="--cols:' + c.cols + ";--k:" + (S.set.k || 1) + '"';
+  h += '<div class="legend">Qualität: ' + (S.set.inv ? "1 = sehr gut · 2 = in Teilen · 3 = basal" : SCALE_TXT) + "</div>";
+  h += '<div class="' + (ui.corr ? "corr" : "") + '" id="rows"><div class="plan"' + sty + ">" +
+    c.seats.map(id => { const s = id && byId(id); return s ? rowHTML(s, l) : '<div class="void"></div>'; }).join("") + '</div><div class="board">Lehrerpult</div>';
+  if (unplaced.length) h += "<h3>Nicht im Sitzplan</h3><div class=\"plan\"" + sty + ">" + unplaced.map(s => rowHTML(s, l)).join("") + "</div>";
+  return h + "</div>";
+}
+function lovSel(c, s, r) {
+  const ihk = sysOf(c) === "ihk";
+  const vals = ihk ? [1, 2, 3, 4, 5, 6] : [15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0];
+  const o = r.ov, same = o && o.s === sysOf(c);
+  let h = '<select data-chg="lov" data-sid="' + s.id + '"><option value="">berechnet</option>';
+  if (o && !same) h += '<option value="keep" selected>' + esc(ovLabel(o)) + " (anderer Schlüssel)</option>";
+  h += vals.map(n => '<option value="' + n + '"' + (same && o.v === n ? " selected" : "") + ">" + (ihk ? "Note " + n : n + " P.") + "</option>").join("") + "</select>";
+  return h;
+}
+function summaryHTML(c, l) {
+  const t = lessonTotals(c, l);
+  const rows = actv(c).map(s => ({ s, r: recOf(l, s.id) })).filter(x => !x.r.abs);
+  const none = rows.filter(x => x.r.q === 0 && !ak(x.r)).map(x => x.s.name);
+  const abs = actv(c).filter(s => recOf(l, s.id).abs).map(s => s.name);
+  const act = rows.filter(x => x.r.q > 0 || ak(x.r)).sort((a, b) => b.r.q - a.r.q || ak(b.r) - ak(a.r));
+  const avgOf = r => r.rt.length ? r.rt.reduce((a, v) => a + good(v), 0) / r.rt.length : null;
+  let h = '<div class="card"><h2>Auswertung ' + fmtDate(l.date) + (l.label ? " · " + esc(l.label) : "") + "</h2>" +
+    '<div class="muted">' + t.q + " Meldungen, " + t.a + " Aktivität" + (t.avg !== null ? ", Ø Qualität " + fmtNum(t.avg, 1) + " von 3" : "") + " · " + act.length + " von " + rows.length + " Anwesenden haben sich beteiligt</div><div class=\"muted\">Maßstab dieser Stunde: volle Häufigkeitspunkte ab " + lz(l) + " Meldungen, volle Qualitätspunkte ab Ø " + fmtNum(lq(l), 1) + "</div>";
+  const ihk = sysOf(c) === "ihk";
+  const all = act.concat(rows.filter(x => !(x.r.q > 0 || ak(x.r))));
+  if (all.length) {
+    h += '<div class="muted" style="margin-top:6px">In der letzten Spalte kannst du die Note dieser Stunde selbst festlegen. Dann zählt deine Note für die Gesamtauswertung, sonst der berechnete Richtwert.</div>';
+    h += '<div class="wrap"><table><tr><th>Name</th><th>Aktivität</th><th>Meldungen</th><th>Bewertungen</th><th>Ø</th><th>Richtwert</th><th>' + (ihk ? "Deine Note" : "Deine Punkte") + "</th></tr>" +
+      all.map(x => { const a = avgOf(x.r); const o = x.r.ov;
+        return '<tr' + (o ? ' class="ovr"' : "") + "><td>" + esc(x.s.name) + "</td><td>" + ak(x.r) + "</td><td>" + x.r.q + "</td><td>" + (x.r.rt.length ? x.r.rt.join(" · ") : "–") + "</td><td>" + (a === null ? "–" : fmtNum(a, 1)) + "</td>" +
+          '<td' + (o ? ' style="text-decoration:line-through;opacity:.55"' : "") + ">" + ptsText(lessonScore(l, x.r), sysOf(c)) + "</td><td>" + lovSel(c, x.s, x.r) + "</td></tr>"; }).join("") + "</table></div>";
+  }
+  if (none.length) h += "<h3>Ohne Beteiligung</h3><div>" + none.map(n => '<span class="tag">' + esc(n) + "</span>").join("") + "</div>";
+  if (abs.length) h += "<h3>Fehlend</h3><div>" + abs.map(n => '<span class="tag">' + esc(n) + "</span>").join("") + "</div>";
+  return h + "</div>";
+}
+
+function viewEval() {
+  const c = cls(); if (!c) return "";
+  const cl = c.lessons.filter(counts), planned = c.lessons.length - cl.length;
+  if (!c.students.length || !cl.length) return '<div class="card">Noch keine Daten. Erfasse zuerst eine Stunde' + (planned ? " (vorbereitete Stunden mit späterem Datum zählen erst ab ihrem Tag)" : "") + ".</div>";
+  const nLeft = c.students.filter(s => s.left).length;
+  const list = (ui.showLeft ? c.students : actv(c)).map(s => ({ s, e: evalStudent(c, s) }));
+  if (ui.sort === "note") list.sort((a, b) => (b.e.pct ?? -1) - (a.e.pct ?? -1));
+  if (ui.sort === "q") list.sort((a, b) => b.e.Q - a.e.Q);
+  const th = S.set.th;
+  let h = '<div class="card"><div class="bar"><select data-chg="class">' + S.classes.map(x => '<option value="' + x.id + '"' + (x.id === c.id ? " selected" : "") + ">" + esc(x.name) + "</option>").join("") + "</select>" +
+    '<select data-chg="sort"><option value="name"' + (ui.sort === "name" ? " selected" : "") + '>Sortierung: Liste</option><option value="note"' + (ui.sort === "note" ? " selected" : "") + '>Sortierung: Punkte</option><option value="q"' + (ui.sort === "q" ? " selected" : "") + ">Sortierung: Meldungen</option></select></div>" +
+    '<div class="muted" style="margin-top:8px">' + cl.length + " Stunden erfasst" + (planned ? " (" + planned + " vorbereitete Stunde" + (planned > 1 ? "n" : "") + " mit späterem Datum noch nicht eingerechnet)" : "") + ". Punkte = " + S.set.wq + " % Häufigkeit + " + (100 - S.set.wq) + " % Qualität, jeweils nach dem Maßstab der einzelnen Stunde (Stunde → „Maßstab dieser Stunde“, rückwirkend änderbar). Schlüssel: " + SYS_NAME[sysOf(c)] + ". Der Richtwert ist eine Orientierung, die Note legst du fest. ✎ = Anzahl der Stunden, in denen du die Stundennote selbst festgelegt hast; dort zählt deine Note statt der berechneten.</div></div>";
+  if (nLeft) h = h.replace(/<\/div><\/div>$/, '<div class="bar" style="margin-top:8px"><button class="btn" data-act="toggleLeft">' + (ui.showLeft ? "Ausgetretene ausblenden" : "Ausgetretene anzeigen (" + nLeft + ")") + "</button></div></div>");
+  h += '<div class="card wrap"><table><tr><th>Name</th><th>Std.</th><th>Aktivität</th><th>Meldungen</th><th>Ø/Std.</th><th>Bewertet</th><th>Ø Qualität</th><th>Punkte</th><th>Richtwert</th><th>' + (sysOf(c) === "ihk" ? "Deine Note" : "Deine Punkte") + '</th></tr>';
+  for (const { s, e } of list) {
+    h += "<tr><td>" + esc(s.name) + (s.left ? ' <span class="muted">(ausgetreten)</span>' : "") + (e.nOv ? ' <span class="muted" title="Stunden mit von dir festgelegter Note">✎' + e.nOv + "</span>" : "") + "</td><td>" + e.att + "</td><td>" + e.A + "</td><td>" + e.Q + "</td><td>" + (e.att ? fmtNum(e.Q / e.att, 1) : "–") + "</td><td>" + e.n + "/" + e.Q + "</td>" +
+      "<td>" + (e.avg === null ? "–" : fmtNum(e.avg, 1)) + "</td>" +
+      '<td><div class="bar2"><i style="width:' + (e.pct === null ? 0 : Math.round(e.pct)) + '%"></i></div>' + (e.pct === null ? "–" : sysOf(c) === "ihk" ? e.pts + " P." : fmtNum(e.pct) + " %") + "</td>" +
+      '<td><span class="note ' + (e.sug ? "n" + e.sug : "") + '">' + (e.sug === null ? "–" : sysOf(c) === "ihk" ? "Note " + e.sug : e.pts + " P. · Note " + e.sug) + "</span></td>" +
+      "<td>" + overrideSel(c, s) + "</td></tr>";
+  }
+  h += "</table></div>";
+  h += '<div class="card"><h2>Export</h2><div class="muted">Für Excel o. ä. (Semikolon-getrennt).</div><div class="bar" style="margin:8px 0"><button class="btn" data-act="copyCsv">CSV kopieren</button></div><textarea id="csv" readonly style="min-height:90px">' + esc(csvText(c, list)) + "</textarea></div>";
+  return h;
+}
+const SYS_NAME = { ihk: "Duales System (IHK-Punkte 0–100)", ahr: "AHR (KMK-Notenpunkte 0–15)", fhr: "FHR (Notenpunkte 0–15)" };
+function overrideSel(c, s) {
+  const ihk = sysOf(c) === "ihk";
+  const vals = ihk ? [1, 2, 3, 4, 5, 6] : [15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0];
+  const cur = ihk ? s.note : s.pnt;
+  return '<select data-chg="override" data-sid="' + s.id + '"><option value="">–</option>' + vals.map(n => '<option value="' + n + '"' + (cur !== null && cur !== undefined && String(cur) === String(n) ? " selected" : "") + ">" + n + "</option>").join("") + "</select>";
+}
+function csvText(c, list) {
+  const rows = [["Name", "Stunden", "Aktivität", "Meldungen", "Bewertet", "Ø Qualität (1-3)", "Prozent", "Punkte (" + (sysOf(c) === "ihk" ? "IHK" : "Notenpunkte") + ")", "Richtwert Note", sysOf(c) === "ihk" ? "Deine Note" : "Deine Punkte"]];
+  for (const { s, e } of list) rows.push([s.name, e.att, e.A, e.Q, e.n, e.avg === null ? "" : fmtNum(e.avg, 1), e.pct === null ? "" : fmtNum(e.pct), e.pts ?? "", e.sug ?? "", (sysOf(c) === "ihk" ? s.note : s.pnt) ?? ""]);
+  return rows.map(r => r.map(x => String(x).replace(/;/g, ",")).join(";")).join("\n");
+}
+
+function manageHTML(c) {
+  if (!c.students.length) return "";
+  const cnt = s => { let q = 0, n = 0; for (const l of c.lessons) { const r = l.rec[s.id]; if (r && (r.q || ak(r) || r.rt.length)) { q += r.q; n++; } } return q + " Meldungen in " + n + " Stunde(n)"; };
+  const act = actv(c).map(s => '<div class="bar" data-sid="' + s.id + '" style="padding:6px 0;border-top:1px solid var(--line)"><span style="flex:1;min-width:90px"><b>' + esc(s.name) + '</b> <span class="muted">' + cnt(s) + '</span></span><button class="btn" data-act="leave">Ausgetreten</button><button class="btn bad" data-act="delStudent">Löschen</button></div>').join("");
+  const left = c.students.filter(s => s.left).map(s => '<div class="bar" data-sid="' + s.id + '" style="padding:6px 0;border-top:1px solid var(--line)"><span style="flex:1;min-width:90px"><b>' + esc(s.name) + '</b> <span class="muted">ausgetreten' + (s.leftDate ? " am " + fmtDate(s.leftDate) : "") + " · " + cnt(s) + '</span></span><button class="btn" data-act="rejoin">Zurückholen</button><button class="btn bad" data-act="delStudent">Löschen</button></div>').join("");
+  return '<details data-det="stu" style="margin-top:12px"' + (ui.det.stu ? " open" : "") + '><summary style="cursor:pointer;font-weight:600;margin:6px 0">Schüler verwalten (Austritt, Löschen)</summary>' +
+    '<div class="muted">„Ausgetreten“ nimmt den Schüler aus Sitzplan und Auswertung, behält aber seine Daten (du kannst ihn später wieder holen oder in der Auswertung anzeigen). „Löschen“ entfernt ihn mit allen Einträgen endgültig.</div>' +
+    act + (left ? '<h3>Ausgetreten</h3>' + left : "") + "</details>";
+}
+function detHTML(k, title, inner) {
+  return '<details data-det="' + k + '"' + (ui.det[k] ? " open" : "") + '><summary style="cursor:pointer;font-weight:600;margin:8px 0">' + title + '</summary><div class="grid2">' + inner + '</div><div class="bar" style="margin-top:8px"><button class="btn" data-act="resetTab" data-k="' + k + '">Auf Standard zurücksetzen</button></div></details>';
+}
+function viewSetup() {
+  const c = cls();
+  let h = "";
+  if (!S.classes.length) h += '<div class="card"><h2>Willkommen</h2><div class="muted">Lege deine erste Klasse an, trage die Schüler ein und beginne mit der ersten Stunde.</div></div>';
+  h += '<div class="card"><h2>Klasse</h2><div class="bar">' +
+    (S.classes.length ? '<select data-chg="class">' + S.classes.map(x => '<option value="' + x.id + '"' + (c && x.id === c.id ? " selected" : "") + ">" + esc(x.name) + "</option>").join("") + "</select>" : "") +
+    '</div><label>Neue Klasse</label><div class="bar"><input type="text" id="newClass" placeholder="z. B. 9b Geschichte" style="flex:1"><button class="btn pri" data-act="addClass">Anlegen</button></div></div>';
+  if (c) {
+    h += '<div class="card"><label>Name der Klasse</label><input type="text" data-chg="className" value="' + esc(c.name) + '">' +
+      '<label>Bewertungsschlüssel dieser Klasse</label><select data-chg="sys">' + Object.keys(SYS_NAME).map(k => '<option value="' + k + '"' + (sysOf(c) === k ? " selected" : "") + ">" + SYS_NAME[k] + "</option>").join("") + "</select>" +
+      '<label>Schüler (ein Name pro Zeile)</label><textarea id="stu" placeholder="Anna M.&#10;Ben K.&#10;…">' + esc(actv(c).map(s => s.name).join("\n")) + "</textarea>" +
+      '<div class="muted" style="margin:6px 0">Tipp: Vornamen oder Kürzel genügen und sind datensparsamer. Namen, die gleich bleiben, behalten ihre Daten. Wer hier aus der Liste gestrichen wird, verliert seine Daten. Für Austritte nutze unten „Schüler verwalten“.</div>' +
+      '<div class="bar"><button class="btn pri" data-act="saveStudents">Schülerliste übernehmen</button><button class="btn bad" data-act="delClass">Klasse löschen</button></div>' + manageHTML(c) + "</div>";
+  }
+  const st = S.set;
+  h += '<div class="card"><h2>Bewertung</h2><div class="grid2"><div><label>Standard für neue Stunden: volle Häufigkeitspunkte ab … Meldungen</label><input type="number" min="1" max="30" step="1" data-chg="set-ziel" value="' + st.ziel + '"></div>' +
+    '<div><label>Gewicht Häufigkeit (%)</label><input type="number" min="0" max="100" step="5" data-chg="set-wq" value="' + st.wq + '"></div></div>' +
+    '<label>Aktivität (gemeldet, nicht dran genommen)</label><select data-chg="set-akt"><option value="1"' + (st.akt ? " selected" : "") + '>zählt zur Häufigkeit (zusammen mit den Meldungen)</option><option value="0"' + (st.akt ? "" : " selected") + '>wird nur angezeigt, zählt nicht für die Punkte</option></select>' +
+    '<div class="muted" style="margin-top:6px">Bei der Erfassung gibt es kein Limit. Der Maßstab (Meldungen, Qualität) lässt sich in jeder Stunde einzeln einstellen, auch nachträglich. Das Rest-Gewicht (' + (100 - st.wq) + " %) geht auf die Qualität.</div>" +
+    '<label>Qualitäts-Skala</label><select data-chg="set-inv"><option value="0"' + (st.inv ? "" : " selected") + '>3 = beste Qualität (sehr gut), 1 = basal</option><option value="1"' + (st.inv ? " selected" : "") + '>1 = beste Qualität (wie Schulnote), 3 = schwächste</option></select>' +
+    "<h3>Schlüssel (anpassbar)</h3><div class=\"muted\">Quellen: IHK-Notenschlüssel (100 Punkte); KMK-Vereinbarung zur gymnasialen Oberstufe, Anlage 1 (Mindestanteil je Notenpunkt). Die Werte sind eine Orientierung für die mündliche Note.</div>" +
+    detHTML("ihk", "Duales System · IHK: Note ab Punkten", [1, 2, 3, 4, 5].map((n, i) => '<div><label>Note ' + n + ' ab Punkten</label><input type="number" min="0" max="100" data-chg="set-th" data-i="' + i + '" value="' + st.th[i] + '"></div>').join("")) +
+    detHTML("kmk", "AHR · KMK: Notenpunkte ab Prozent", KMK_DEF.map((_, i) => '<div><label>' + (15 - i) + ' P. ab %</label><input type="number" min="0" max="100" data-chg="set-tab" data-k="kmk" data-i="' + i + '" value="' + st.kmk[i] + '"></div>').join("")) +
+    detHTML("fhr", "FHR · Notenpunkte ab Prozent", KMK_DEF.map((_, i) => '<div><label>' + (15 - i) + ' P. ab %</label><input type="number" min="0" max="100" data-chg="set-tab" data-k="fhr" data-i="' + i + '" value="' + st.fhr[i] + '"></div>').join("")) +
+    "</div>";
+  h += '<div class="card"><h2>App-Version</h2><div class="muted">Installiert: ' + APP_VERSION + '. Der Knopf holt die neueste Version von der Webseite (z. B. GitHub Pages). Deine Daten bleiben erhalten.</div><div class="bar" style="margin-top:8px"><button class="btn pri" data-act="checkUpd">Nach Update suchen</button></div></div>';
+  h += '<div class="card"><h2>Backup</h2><div class="muted">Die Daten liegen nur in diesem Browser, nicht auf einem Server. Sichere sie regelmäßig als Datei und bewahre sie an einem sicheren Ort auf (z. B. Schul-Cloud oder E-Mail an dich selbst). ' +
+    (S.lastBackup ? "Letztes Backup: " + fmtDate(S.lastBackup) + "." : "Bisher kein Backup gespeichert.") + (S.modified ? " Daten zuletzt geändert: " + fmtTs(S.modified) + "." : "") + '</div>' +
+    '<div class="bar" style="margin:8px 0"><button class="btn pri" data-act="dlBackup">Backup-Datei speichern</button><button class="btn" data-act="copyBackup">Backup kopieren (Text)</button></div>' +
+    '<label>Backup-Datei laden (ersetzt alle Daten)</label><input type="file" data-chg="bkfile" accept=".json,application/json,text/plain" style="width:100%">' +
+    '<details style="margin-top:10px"><summary style="cursor:pointer;font-weight:600">Backup als Text</summary>' +
+    '<textarea id="bk" readonly style="min-height:70px;margin-top:8px">' + esc(JSON.stringify(S)) + "</textarea>" +
+    '<label>Backup-Text einfügen und wiederherstellen</label><textarea id="imp" style="min-height:70px" placeholder="Backup-Text hier einfügen"></textarea>' +
+    '<div class="bar" style="margin-top:8px"><button class="btn bad" data-act="importBackup">Wiederherstellen (ersetzt alles)</button></div></details></div>';
+  return h;
+}
+
+/* ---------- Modal ---------- */
+function renderModal() {
+  document.querySelectorAll(".ov").forEach(n => n.remove());
+  if (!ui.modal) return;
+  const d = document.createElement("div");
+  d.className = "ov";
+  d.innerHTML = '<div class="modal"><p style="margin-top:0;white-space:pre-line"></p><div class="bar" style="justify-content:flex-end"><button class="btn" data-act="mNo">Abbrechen</button><button class="btn pri" data-act="mYes">OK</button></div></div>';
+  d.querySelector("p").textContent = ui.modal.msg;
+  document.body.appendChild(d);
+}
+function ask(msg, yes) { ui.modal = { msg, yes }; renderModal(); }
+
+/* ---------- Aktionen ---------- */
+function refreshRow(sid, fx) {
+  const c = cls(), l = les(); if (!c || !l) return;
+  const el = document.querySelector('.seat[data-sid="' + sid + '"]');
+  const s = c.students.find(x => x.id === sid);
+  if (el && s) { el.outerHTML = rowHTML(s, l); if (fx) { const n = document.querySelector('.seat[data-sid="' + sid + '"]'); if (n) n.classList.add("fx-" + fx); } }
+  const st = document.getElementById("stat"); if (st) st.textContent = statLine(c, l);
+  const sm = document.getElementById("sum"); if (sm) sm.innerHTML = summaryHTML(c, l);
+  const u = document.querySelector('[data-act="undo"]'); if (u) u.disabled = !undoStack.length;
+}
+function tap(sid, kind, v) {
+  const l = les(); if (!l) return;
+  const cur = recOf(l, sid);
+  if (cur.abs) { toast("Als fehlend markiert – Namen antippen zum Ändern"); return; }
+  const before = { q: cur.q, a: ak(cur), rt: cur.rt.slice() };
+  const r = ensureRec(l, sid);
+  if (kind === "akt") {
+    if (ui.corr) { if (ak(r) > 0) r.a = ak(r) - 1; else return; } else r.a = ak(r) + 1;
+  } else if (ui.corr) {
+    if (kind === "q") { if (r.q > 0) { r.q--; if (r.rt.length > r.q) r.rt.pop(); } else return; }
+    else { if (r.rt.length) r.rt.pop(); else return; }
+  } else if (kind === "q") {
+    r.q++;
+  } else {
+    if (r.rt.length >= r.q) { toast(r.q === 0 ? "Erst „Meldung“ antippen" : "Alle Meldungen sind schon bewertet"); return; }
+    r.rt.push(+v);
+  }
+  undoStack.push({ lid: l.id, sid, before }); if (undoStack.length > 60) undoStack.shift();
+  buzz(); save(); refreshRow(sid, kind === "rate" ? "l" : kind === "akt" ? "a" : "q");
+  const st = cls().students.find(x => x.id === sid), nr = recOf(l, sid);
+  undoToast((st ? st.name : "") + ": " + (ui.corr ? "−1" : kind === "q" ? "Meldung " + nr.q : kind === "akt" ? "Aktivität " + ak(nr) : "Bewertung " + v));
+}
+function doUndo() {
+  const u = undoStack.pop(); if (!u) return;
+  const c = cls(); const l = c && c.lessons.find(x => x.id === u.lid);
+  if (!l) return;
+  const r = ensureRec(l, u.sid); r.q = u.before.q; r.a = u.before.a || 0; r.rt = u.before.rt;
+  save();
+  if (les() && les().id === u.lid) refreshRow(u.sid); else render();
+}
+function newClass(name) {
+  const c = { id: uid(), name, students: [], lessons: [], cl: null };
+  S.classes.push(c); S.cur = c.id; save();
+}
+function newLesson() {
+  const c = cls(); if (!c) return;
+  const inp = document.getElementById("newDate");
+  const date = (inp && inp.value) || ui.newDate || todayISO();
+  const prev = c.lessons[c.lessons.length - 1];
+  const l = { id: uid(), date, label: "", rec: {}, ziel: prev ? lz(prev) : S.set.ziel, zq: prev ? lq(prev) : MAXQ };
+  c.lessons.push(l); sortLessons(c); c.cl = l.id; ui.summary = false; ui.newDate = null; undoStack = []; save(); render();
+}
+function sortLessons(c) { c.lessons.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)); }
+function saveStudents() {
+  const c = cls(); if (!c) return;
+  const names = document.getElementById("stu").value.split("\n").map(x => x.trim()).filter(Boolean);
+  const pool = {};
+  for (const s of actv(c)) (pool[s.name] = pool[s.name] || []).push(s);
+  const next = names.map(n => (pool[n] && pool[n].length) ? pool[n].shift() : { id: uid(), name: n, note: null });
+  const gone = c.students.filter(s => s.left);
+  const keep = new Set(next.concat(gone).map(s => s.id));
+  for (const l of c.lessons) for (const k of Object.keys(l.rec)) if (!keep.has(k)) delete l.rec[k];
+  c.students = next.concat(gone); placeNew(c); save(); render(); toast(next.length + " Schüler übernommen");
+}
+function backupAge() { return S.lastBackup ? Math.floor((Date.now() - new Date(S.lastBackup + "T12:00:00")) / 864e5) : null; }
+function hasData() { return S.classes.some(c => c.lessons.some(l => Object.keys(l.rec).length) || c.students.length); }
+function backupBanner() {
+  if (!hasData()) return "";
+  const a = backupAge();
+  if (a !== null && a < 14) return "";
+  return '<div class="warnbox"><div>' + (a === null ? "Du hast noch kein Backup gespeichert." : "Dein letztes Backup ist " + a + " Tage alt.") + ' Die Daten liegen nur in diesem Browser.</div><div class="bar" style="margin-top:8px"><button class="btn pri" data-act="dlBackup">Backup-Datei speichern</button></div></div>';
+}
+function downloadBackup() {
+  S.lastBackup = todayISO(); save(false);
+  try {
+    const blob = new Blob([JSON.stringify(S)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = "solei-backup-" + todayISO() + ".json";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    toast("Backup-Datei erstellt (Ordner Downloads). Tut sich nichts: „Backup kopieren“ nutzen.");
+  } catch (e) { toast("Datei-Download hier nicht möglich – bitte „Backup kopieren“ nutzen."); }
+  setTimeout(render, 300);
+}
+const fmtTs = iso => { try { return new Date(iso).toLocaleString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }) + " Uhr"; } catch (e) { return "unbekannt"; } };
+function askRestore(o) {
+  if (!o || !Array.isArray(o.classes)) { toast("Das sieht nicht nach einem Backup aus"); return; }
+  const nl = o.classes.reduce((n, c) => n + (c.lessons || []).length, 0);
+  let msg = "Backup: " + o.classes.length + " Klasse(n), " + nl + " Stunde(n)\nZuletzt geändert: " + (o.modified ? fmtTs(o.modified) : "unbekannt (älteres Backup)") + "\n\n" +
+    "Aktuell auf diesem Gerät: " + (hasData() ? "zuletzt geändert " + (S.modified ? fmtTs(S.modified) : "unbekannt") : "keine Daten") + "\n\n";
+  if (hasData() && (!o.modified || (S.modified && o.modified < S.modified))) msg += "ACHTUNG: Das Backup ist älter als die Daten auf diesem Gerät (oder sein Alter ist unbekannt). Beim Laden gehen neuere Eingaben verloren.\n\n";
+  msg += "Alle aktuellen Daten durch das Backup ersetzen?";
+  ask(msg, () => {
+    S = migrate(o); undoStack = []; save(false); render(); toast("Backup wiederhergestellt");
+  });
+}
+async function copyFrom(id, okMsg) {
+  const ta = document.getElementById(id); if (!ta) return;
+  try { await navigator.clipboard.writeText(ta.value); toast(okMsg); if (id === "bk") { S.lastBackup = todayISO(); save(false); } }
+  catch (e) { ta.removeAttribute("readonly"); ta.focus(); ta.select(); toast("Text markiert – jetzt kopieren (Strg/Cmd+C)"); }
+}
+
+let drag = null;
+app.addEventListener("pointerdown", ev => {
+  if (!ui.edit) return;
+  const el = ev.target.closest('[data-act="cell"],[data-act="pool"]'); if (!el) return;
+  const c = cls(); if (!c) return;
+  let sid, from = null;
+  if (el.dataset.act === "cell") { from = +el.dataset.i; sid = c.seats[from]; if (!sid) return; } else sid = el.dataset.sid;
+  drag = { el, sid, from, x: ev.clientX, y: ev.clientY, on: false, ghost: null };
+});
+window.addEventListener("pointermove", ev => {
+  if (!drag) return;
+  if (!drag.on) {
+    if (Math.hypot(ev.clientX - drag.x, ev.clientY - drag.y) < 8) return;
+    drag.on = true;
+    const g = document.createElement("div"); g.className = "ghost"; g.textContent = drag.el.textContent;
+    document.body.appendChild(g); drag.ghost = g; drag.el.style.opacity = ".35";
+  }
+  drag.ghost.style.left = ev.clientX + "px"; drag.ghost.style.top = ev.clientY + "px";
+  document.querySelectorAll(".cellbtn.over").forEach(n => n.classList.remove("over"));
+  const t = document.elementFromPoint(ev.clientX, ev.clientY);
+  const cell = t && t.closest('[data-act="cell"]'); if (cell) cell.classList.add("over");
+});
+window.addEventListener("pointerup", ev => {
+  if (!drag) return;
+  const d = drag; drag = null;
+  if (!d.on) return;
+  d.ghost.remove();
+  ui.dragged = true; setTimeout(() => { ui.dragged = false; }, 80);
+  const c = cls(), t = document.elementFromPoint(ev.clientX, ev.clientY);
+  const cell = t && t.closest('[data-act="cell"]'), pool = t && t.closest("[data-pool]");
+  if (c && cell) {
+    const i = +cell.dataset.i;
+    if (d.from !== null) { const tmp = c.seats[i]; c.seats[i] = c.seats[d.from]; c.seats[d.from] = tmp; }
+    else c.seats[i] = d.sid;
+  } else if (c && pool && d.from !== null) c.seats[d.from] = null;
+  ui.sel = null; ui.selPool = null; save(); render();
+});
+window.addEventListener("pointercancel", () => { if (drag && drag.ghost) { drag.ghost.remove(); render(); } drag = null; });
+app.addEventListener("click", ev => {
+  const b = ev.target.closest("[data-act]"); if (!b) return;
+  const act = b.dataset.act;
+  if (ui.dragged && (act === "cell" || act === "pool")) return;
+  const sid = b.closest("[data-sid]") ? b.closest("[data-sid]").dataset.sid : null;
+  if (act === "tab") { ui.tab = b.dataset.v; render(); window.scrollTo(0, 0); }
+  else if (act === "q") tap(sid, "q");
+  else if (act === "akt") tap(sid, "akt");
+  else if (act === "rate") tap(sid, "rate", b.dataset.v);
+  else if (act === "abs") {
+    const l = les(); if (!l) return; const r = ensureRec(l, sid); r.abs = !r.abs; save(); refreshRow(sid);
+  }
+  else if (act === "undo") doUndo();
+  else if (act === "opts") { ui.opts = !ui.opts; render(); }
+  else if (act === "toggleLeft") { ui.showLeft = !ui.showLeft; render(); }
+  else if (act === "leave" || act === "rejoin" || act === "delStudent") {
+    const c = cls(); const st = c && c.students.find(x => x.id === sid); if (!st) return;
+    ui.det.stu = true;
+    if (act === "leave") { st.left = true; st.leftDate = todayISO(); c.seats = (c.seats || []).map(x => x === st.id ? null : x); save(); render(); toast(st.name + " als ausgetreten markiert – Daten bleiben erhalten"); }
+    else if (act === "rejoin") { st.left = false; delete st.leftDate; placeNew(c); save(); render(); toast(st.name + " ist wieder in der Klasse"); }
+    else {
+      let q = 0; for (const l of c.lessons) { const r = l.rec[st.id]; if (r) q += r.q; }
+      ask("„" + st.name + "“ endgültig löschen? Alle Einträge (" + q + " Meldungen) gehen verloren und lassen sich nicht wiederherstellen. Wenn du die Daten noch brauchst, wähle stattdessen „Ausgetreten“.", () => {
+        c.students = c.students.filter(x => x.id !== st.id);
+        c.seats = (c.seats || []).map(x => x === st.id ? null : x);
+        for (const l of c.lessons) delete l.rec[st.id];
+        ui.det.stu = true; save(); render(); toast(st.name + " gelöscht");
+      });
+    }
+  }
+  else if (act === "resetTab") { const k = b.dataset.k; if (k === "ihk") S.set.th = [92, 81, 67, 50, 30]; else S.set[k] = KMK_DEF.slice(); ui.det[k] = true; save(); render(); toast("Standard wiederhergestellt"); }
+  else if (act === "ziel") { const l = les(); if (l) { l.ziel = Math.max(1, Math.min(30, lz(l) + parseInt(b.dataset.d))); save(); render(); } }
+  else if (act === "edit") { ui.edit = !ui.edit; ui.sel = null; ui.selPool = null; render(); }
+  else if (act === "zoom") { S.set.k = Math.max(0.4, Math.min(1.6, Math.round(((S.set.k || 1) + parseFloat(b.dataset.d)) * 100) / 100)); save(); render(); }
+  else if (act === "plan") {
+    const c = cls(); if (!c) return; const d = b.dataset.d;
+    let cols = c.cols, rows = c.rows;
+    if (d === "c+") cols = Math.min(12, cols + 1); if (d === "c-") cols = Math.max(1, cols - 1);
+    if (d === "r+") rows = Math.min(12, rows + 1); if (d === "r-") rows = Math.max(1, rows - 1);
+    const lost = resizePlan(c, cols, rows); ui.sel = null; save(); render();
+    if (lost) toast(lost + " Schüler ohne Platz – siehe Liste unten");
+  }
+  else if (act === "cell") {
+    const c = cls(); if (!c) return; const i = +b.dataset.i;
+    if (ui.selPool) { c.seats[i] = ui.selPool; ui.selPool = null; }
+    else if (ui.sel === null) { if (c.seats[i]) ui.sel = i; }
+    else if (ui.sel === i) ui.sel = null;
+    else { const t = c.seats[i]; c.seats[i] = c.seats[ui.sel]; c.seats[ui.sel] = t; ui.sel = null; }
+    save(); render();
+  }
+  else if (act === "pool") { ui.selPool = ui.selPool === b.dataset.sid ? null : b.dataset.sid; ui.sel = null; render(); }
+  else if (act === "unseat") { const c = cls(); if (c && ui.sel !== null) { c.seats[ui.sel] = null; ui.sel = null; save(); render(); } }
+  else if (act === "fill") {
+    const c = cls(); if (!c) return;
+    c.seats = new Array(c.cols * c.rows).fill(null); ui.sel = null; ui.selPool = null; placeNew(c); save(); render();
+  }
+  else if (act === "corr") { ui.corr = !ui.corr; render(); }
+  else if (act === "summary") { ui.summary = !ui.summary; render(); }
+  else if (act === "newLesson") newLesson();
+  else if (act === "delLesson") {
+    const c = cls(), l = les(); if (!c || !l) return;
+    ask("Stunde vom " + fmtDate(l.date) + " endgültig löschen?", () => {
+      c.lessons = c.lessons.filter(x => x.id !== l.id); c.cl = c.lessons.length ? c.lessons[c.lessons.length - 1].id : null; undoStack = []; save(); render();
+    });
+  }
+  else if (act === "addClass") {
+    const v = document.getElementById("newClass").value.trim(); if (!v) { toast("Bitte einen Namen eingeben"); return; }
+    newClass(v); render();
+  }
+  else if (act === "delClass") {
+    const c = cls(); if (!c) return;
+    ask("Klasse „" + c.name + "“ mit allen Stunden endgültig löschen?", () => {
+      S.classes = S.classes.filter(x => x.id !== c.id); S.cur = S.classes.length ? S.classes[0].id : null; undoStack = []; save(); render();
+    });
+  }
+  else if (act === "saveStudents") saveStudents();
+  else if (act === "copyCsv") copyFrom("csv", "CSV kopiert");
+  else if (act === "copyBackup") copyFrom("bk", "Backup kopiert");
+  else if (act === "importBackup") {
+    const raw = document.getElementById("imp").value.trim();
+    let o; try { o = JSON.parse(raw); } catch (e) {}
+    askRestore(o);
+  }
+  else if (act === "dlBackup") downloadBackup();
+  else if (act === "checkUpd") checkUpdate(true);
+  else if (act === "loadNew") loadNewest();
+  else if (act === "mYes") { const y = ui.modal && ui.modal.yes; ui.modal = null; renderModal(); if (y) y(); }
+  else if (act === "mNo") { ui.modal = null; renderModal(); }
+});
+document.addEventListener("click", ev => {
+  const b = ev.target.closest(".ov [data-act]"); if (!b) return;
+  if (b.dataset.act === "mYes") { const y = ui.modal && ui.modal.yes; ui.modal = null; renderModal(); if (y) y(); }
+  if (b.dataset.act === "mNo") { ui.modal = null; renderModal(); }
+});
+app.addEventListener("toggle", ev => { const k = ev.target.dataset && ev.target.dataset.det; if (k) ui.det[k] = ev.target.open; }, true);
+app.addEventListener("change", ev => {
+  const e = ev.target, k = e.dataset.chg; if (!k) return;
+  if (k === "bkfile") {
+    const f = e.files && e.files[0]; if (!f) return;
+    const r = new FileReader();
+    r.onload = () => { let o; try { o = JSON.parse(String(r.result)); } catch (x) {} askRestore(o); };
+    r.onerror = () => toast("Datei konnte nicht gelesen werden");
+    r.readAsText(f); e.value = ""; return;
+  }
+  const c = cls(), l = les();
+  if (k === "class") { S.cur = e.value; undoStack = []; ui.summary = false; save(); render(); }
+  else if (k === "lesson" && c) { c.cl = e.value; undoStack = []; save(); render(); }
+  else if (k === "zq" && l) { l.zq = parseFloat(e.value) || MAXQ; save(); render(); }
+  else if (k === "label" && l) { l.label = e.value.trim(); save(); render(); }
+  else if (k === "date" && l && e.value) { l.date = e.value; sortLessons(c); save(); render(); }
+  else if (k === "newDate") { ui.newDate = e.value || null; }
+  else if (k === "sort") { ui.sort = e.value; render(); }
+  else if (k === "override" && c) { const s = c.students.find(x => x.id === e.dataset.sid); if (s) { const v = e.value === "" ? null : +e.value; if (sysOf(c) === "ihk") s.note = v; else s.pnt = v; save(); } }
+  else if (k === "sys" && c) { c.sys = e.value; save(); render(); }
+  else if (k === "className" && c) { c.name = e.value.trim() || c.name; save(); render(); }
+  else if (k === "set-ziel") { S.set.ziel = Math.max(1, Math.min(30, parseInt(e.value) || 2)); save(); render(); }
+  else if (k === "lov" && c && l) {
+    if (e.value === "keep") return;
+    const r = ensureRec(l, e.dataset.sid);
+    if (e.value === "") delete r.ov; else r.ov = { s: sysOf(c), v: +e.value };
+    save(); render();
+  }
+  else if (k === "set-akt") { S.set.akt = e.value === "1"; save(); render(); }
+  else if (k === "set-inv") { S.set.inv = e.value === "1"; save(); render(); }
+  else if (k === "set-wq") { S.set.wq = Math.max(0, Math.min(100, parseInt(e.value) || 0)); save(); render(); }
+  else if (k === "set-th") { const i = +e.dataset.i; S.set.th[i] = Math.max(0, Math.min(100, parseInt(e.value) || 0)); e.value = S.set.th[i]; save(); }
+  else if (k === "set-tab") { const i = +e.dataset.i, t = e.dataset.k; S.set[t][i] = Math.max(0, Math.min(100, parseInt(e.value) || 0)); e.value = S.set[t][i]; save(); }
+});
+
+if (!S.classes.length) ui.tab = "setup"; else if (!S.cur || !cls()) S.cur = S.classes[0].id;
+try { if (/[?&](v|check)=/.test(location.search)) history.replaceState(null, "", location.pathname + location.hash); } catch (e) {}
+render();
+setTimeout(() => checkUpdate(false), 1500);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkUpdate(false); });
+</script>
+</body>
+</html>
